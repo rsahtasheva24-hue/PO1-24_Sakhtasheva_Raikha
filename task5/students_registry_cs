@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Student
+{
+    private static int nextId = 1;
+
+    public string Name { get; set; }
+    public int StudentId { get; private set; }
+
+    private double gpa;
+    public double GPA
+    {
+        get { return gpa; }
+        set
+        {
+            if (value >= 0.0 && value <= 4.0)
+                gpa = value;
+            else
+                throw new ArgumentException("GPA must be between 0.0 and 4.0");
+        }
+    }
+
+    public string Faculty { get; set; }
+
+    public Student(string name, double gpa, string faculty)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Name cannot be empty");
+
+        if (string.IsNullOrWhiteSpace(faculty))
+            throw new ArgumentException("Faculty cannot be empty");
+
+        Name = name;
+        GPA = gpa;
+        Faculty = faculty;
+        StudentId = nextId++;
+    }
+
+    public override string ToString()
+    {
+        return $"ID: {StudentId}, Name: {Name}, GPA: {GPA:F2}, Faculty: {Faculty}";
+    }
+}
+
+class Registry
+{
+    private Student[] students = new Student[100];
+    private int count = 0;
+
+    public void Add(Student student)
+    {
+        if (count >= students.Length)
+        {
+            Console.WriteLine("Registry is full!");
+            return;
+        }
+
+        students[count++] = student;
+        Console.WriteLine("Student added successfully.");
+    }
+
+    public Student FindById(int id)
+    {
+        return students.Take(count).FirstOrDefault(s => s.StudentId == id);
+    }
+
+    public List<Student> FindByName(string name)
+    {
+        return students
+            .Take(count)
+            .Where(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    public List<Student> GetTopStudents(int n)
+    {
+        if (n <= 0) return new List<Student>();
+
+        return students
+            .Take(count)
+            .OrderByDescending(s => s.GPA)
+            .Take(n)
+            .ToList();
+    }
+
+    public void PrintAll()
+    {
+        if (count == 0)
+        {
+            Console.WriteLine("No students found.");
+            return;
+        }
+
+        foreach (var s in students.Take(count))
+        {
+            Console.WriteLine(s);
+        }
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Registry registry = new Registry();
+
+        while (true)
+        {
+            Console.WriteLine("\n--- Student Registry Menu ---");
+            Console.WriteLine("1. Add Student");
+            Console.WriteLine("2. Find by ID");
+            Console.WriteLine("3. Find by Name");
+            Console.WriteLine("4. Top N Students");
+            Console.WriteLine("5. Print All");
+            Console.WriteLine("6. Exit");
+
+            Console.Write("Choose option: ");
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    AddStudent(registry);
+                    break;
+                case "2":
+                    FindById(registry);
+                    break;
+                case "3":
+                    FindByName(registry);
+                    break;
+                case "4":
+                    TopStudents(registry);
+                    break;
+                case "5":
+                    registry.PrintAll();
+                    break;
+                case "6":
+                    Console.WriteLine("Goodbye!");
+                    return;
+                default:
+                    Console.WriteLine("Invalid choice!");
+                    break;
+            }
+        }
+    }
+
+    static void AddStudent(Registry registry)
+    {
+        try
+        {
+            Console.Write("Enter name: ");
+            string name = Console.ReadLine();
+
+            Console.Write("Enter GPA: ");
+            if (!double.TryParse(Console.ReadLine(), out double gpa))
+            {
+                Console.WriteLine("Invalid GPA input.");
+                return;
+            }
+
+            Console.Write("Enter faculty: ");
+            string faculty = Console.ReadLine();
+
+            Student student = new Student(name, gpa, faculty);
+            registry.Add(student);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    static void FindById(Registry registry)
+    {
+        Console.Write("Enter ID: ");
+        if (!int.TryParse(Console.ReadLine(), out int id))
+        {
+            Console.WriteLine("Invalid ID.");
+            return;
+        }
+
+        var student = registry.FindById(id);
+
+        Console.WriteLine(student != null ? student.ToString() : "Student not found.");
+    }
+
+    static void FindByName(Registry registry)
+    {
+        Console.Write("Enter name: ");
+        string name = Console.ReadLine();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Console.WriteLine("Name cannot be empty.");
+            return;
+        }
+
+        var students = registry.FindByName(name);
+
+        if (students.Count == 0)
+        {
+            Console.WriteLine("No students found.");
+            return;
+        }
+
+        students.ForEach(s => Console.WriteLine(s));
+    }
+
+    static void TopStudents(Registry registry)
+    {
+        Console.Write("Enter N: ");
+        if (!int.TryParse(Console.ReadLine(), out int n))
+        {
+            Console.WriteLine("Invalid number.");
+            return;
+        }
+
+        var top = registry.GetTopStudents(n);
+
+        if (top.Count == 0)
+        {
+            Console.WriteLine("No students found.");
+            return;
+        }
+
+        top.ForEach(s => Console.WriteLine(s));
+    }
+}
